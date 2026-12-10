@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "build": "venv\\Scripts\\python.exe -m compileall -q app.py config.py db services utils views components scripts"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21"
+  }
+}

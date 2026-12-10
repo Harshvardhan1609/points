@@ -1,17 +1,29 @@
 # ClassXP
 
-ClassXP is an auditable classroom experience-point (XP) tracking and gamification application built with **Streamlit**, **SQLAlchemy 2.x**, **SQLite (WAL + FK enforcement)**, **Plotly**, **OpenPyXL**, and **ReportLab**.
+ClassXP is an auditable classroom experience-point (XP) tracking and gamification application built with **Streamlit**, **SQLAlchemy 2.x**, **Neon Lakebase Postgres (psycopg 3)**, **Plotly**, **OpenPyXL**, and **ReportLab**.
 
 Online and Offline students live in one unified classroom and ledger, while learning mode (`Online` / `Offline`) acts as a filterable attribute without splitting rankings or databases.
 
 ---
+
+## Database Setup (Neon Lakebase Postgres)
+
+ClassXP connects to Neon Postgres using `.env.local` (or `.env`) environment variables:
+- `DATABASE_URL`: Pooled connection string (used for application traffic with `pool_pre_ping=True`).
+- `DATABASE_URL_UNPOOLED`: Direct connection string (used for schema migrations).
+
+```bat
+neon init -y --org-id <org-id> --project-id <project-id> --branch production --services postgres
+neon deploy
+```
 
 ## Install & Run (Windows)
 
 ### Quick Start (`run.bat`)
 
 1. Ensure **Python 3.11+** (tested on Python `3.14.6`) is installed and on `PATH`.
-2. Double-click `run.bat` or run it from PowerShell / Command Prompt:
+2. Ensure `.env.local` (or `.env`) contains `DATABASE_URL` (via `neon deploy` or `neon env pull`).
+3. Double-click `run.bat` or run it from PowerShell / Command Prompt:
 
 ```bat
 run.bat
@@ -20,7 +32,7 @@ run.bat
 `run.bat` automatically:
 1. Creates the `venv` virtual environment if missing.
 2. Installs pinned dependencies from `requirements.txt`.
-3. Launches `streamlit run app.py` (which creates `data/classxp.db` and `logs/classxp.log` on first startup).
+3. Launches `streamlit run app.py` (which runs migrations on `DATABASE_URL_UNPOOLED`, seeds defaults, and writes rotating logs to `logs/classxp.log`).
 
 ### Manual Setup
 

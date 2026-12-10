@@ -163,7 +163,13 @@ def get_dashboard_summary(
             Student.current_points,
         )
         .join(PointTransaction, PointTransaction.student_id == Student.id)
-        .group_by(Student.id)
+        .group_by(
+            Student.id,
+            Student.student_code,
+            Student.full_name,
+            Student.learning_mode,
+            Student.current_points,
+        )
         .order_by(func.count(PointTransaction.id).desc(), Student.current_points.desc(), Student.full_name.asc())
         .limit(5)
     ).all()

@@ -164,7 +164,16 @@ def _validate_category(session: Session, category_id: int | None) -> int | None:
 
 @contextmanager
 def _write_transaction(session: Session) -> Iterator[None]:
-    """Acquire an IMMEDIATE SQLite write lock when possible, or a SAVEPOINT inside active writes."""
+    """Acquire an IMMEDIATE SQLite write lock when on SQLite, or a SAVEPOINT when nested."""
+    dialect_name = session.get_bind().dialect.name
+    if dialect_name != "sqlite":
+        if session.in_transaction():
+            with session.begin_nested():
+                yield
+        else:
+            yield
+        return
+
     conn = session.connection()
     started_savepoint = False
     try:
@@ -210,6 +219,13 @@ def _find_recent_duplicate(
     )
 
 
+def _load_student_for_write(session: Session, student_id: int) -> Student | None:
+    stmt = select(Student).where(Student.id == student_id)
+    if session.get_bind().dialect.name != "sqlite":
+        stmt = stmt.with_for_update()
+    return session.scalar(stmt)
+
+
 def _apply_single_entry(
     session: Session,
     *,
@@ -224,8 +240,8 @@ def _apply_single_entry(
     batch_id: str | None,
     allow_negative_balance: bool,
     now: datetime,
-) -> PointTransaction:
-    student = session.get(Student, student_id)
+) -> tuple[PointTransaction, list[str]]:
+    student = _load_student_for_write(session, student_id)
     if student is None:
         raise StudentNotFoundError(f"Student id={student_id} not found.")
     if student.status != "Active":
@@ -635,7 +651,7 @@ def reverse(
         if already_reversed is not None:
             raise ReversalError(f"Transaction id={original.id} has already been reversed.")
 
-        student = session.get(Student, original.student_id)
+        student = _load_student_for_write(session, original.student_id)
         if student is None:
             raise StudentNotFoundError(f"Student id={original.student_id} not found.")
 

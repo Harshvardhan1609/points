@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.x engine, PRAGMA configuration, migrations, and session management."""
+"""SQLAlchemy 2.x engine (Neon Postgres + SQLite test support), migrations, and sessions."""
 
 from __future__ import annotations
 
@@ -12,9 +12,10 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.engine.url import make_url
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
+import config
 import db.migrations as migrations_pkg
-from config import DATABASE_URL
 from db.models import SchemaVersion
 from utils.logging_config import get_logger
 
@@ -42,25 +43,48 @@ def _configure_sqlite_pragmas(engine: Engine) -> None:
             cursor.close()
 
 
-def create_db_engine(database_url: str | None = None) -> Engine:
-    """Create a configured SQLAlchemy Engine with SQLite FK and WAL pragmas."""
-    target_url = database_url or DATABASE_URL
-    _ensure_sqlite_parent_dir(target_url)
+def create_db_engine(
+    database_url: str | None = None,
+    *,
+    use_null_pool: bool = False,
+) -> Engine:
+    """Create a configured SQLAlchemy Engine (Neon Postgres pooled/direct or SQLite)."""
+    target_url = (database_url or config.DATABASE_URL or "").strip()
+    if not target_url:
+        raise RuntimeError(
+            "DATABASE_URL is not configured. Run `neon deploy` or set DATABASE_URL in .env.local."
+        )
 
-    connect_args = {"check_same_thread": False} if target_url.startswith("sqlite") else {}
-    engine = create_engine(
-        target_url,
-        echo=False,
-        future=True,
-        connect_args=connect_args,
-    )
-    if target_url.startswith("sqlite"):
+    url = make_url(target_url)
+    is_sqlite = url.drivername.startswith("sqlite")
+
+    if is_sqlite:
+        _ensure_sqlite_parent_dir(target_url)
+        engine = create_engine(
+            target_url,
+            echo=False,
+            future=True,
+            connect_args={"check_same_thread": False},
+        )
         _configure_sqlite_pragmas(engine)
-    return engine
+        return engine
+
+    # PostgreSQL / Neon Lakebase Postgres (uses psycopg 3 in SQLAlchemy 2.1)
+    kwargs: dict[str, object] = {
+        "echo": False,
+        "future": True,
+        "pool_pre_ping": True,
+    }
+    if use_null_pool:
+        kwargs["poolclass"] = NullPool
+    else:
+        kwargs["pool_recycle"] = 300
+
+    return create_engine(target_url, **kwargs)
 
 
 def get_engine() -> Engine:
-    """Return the singleton application Engine."""
+    """Return the singleton application Engine (pooled DATABASE_URL)."""
     global _default_engine
     if _default_engine is None:
         _default_engine = create_db_engine()
@@ -160,18 +184,30 @@ def apply_migrations(engine: Engine) -> list[int]:
 
 
 def init_db(engine: Engine | None = None, database_url: str | None = None) -> Engine:
-    """Initialize schema via migrations and run idempotent default seeding."""
+    """Initialize schema via direct/unpooled migrations and run idempotent seeding."""
     from db.seed import seed_defaults
 
-    target_engine = engine
-    if target_engine is None:
-        target_engine = create_db_engine(database_url) if database_url else get_engine()
-
-    apply_migrations(target_engine)
+    if engine is None and database_url is None:
+        # Use direct unpooled connection for migrations when configured (Neon best practice)
+        migration_url = config.DATABASE_URL_UNPOOLED or config.DATABASE_URL
+        if migration_url and not make_url(migration_url).drivername.startswith("sqlite"):
+            mig_engine = create_db_engine(migration_url, use_null_pool=True)
+            try:
+                apply_migrations(mig_engine)
+            finally:
+                mig_engine.dispose()
+            target_engine = get_engine()
+        else:
+            target_engine = get_engine()
+            apply_migrations(target_engine)
+    else:
+        target_engine = engine or create_db_engine(database_url)
+        apply_migrations(target_engine)
 
     factory = get_session_factory(engine=target_engine)
     with get_session(session_factory=factory) as session:
         seed_defaults(session)
 
-    logger.info("Database initialized successfully (%s).", target_engine.url)
+    safe_url = target_engine.url.render_as_string(hide_password=True)
+    logger.info("Database initialized successfully (%s).", safe_url)
     return target_engine

@@ -1,12 +1,20 @@
-"""Application-wide configuration for ClassXP."""
+"""Application-wide configuration for ClassXP (Neon Lakebase Postgres)."""
 
+import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 APP_NAME = "ClassXP"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 DEFAULT_TIMEZONE = "Asia/Kolkata"
 
 BASE_DIR = Path(__file__).resolve().parent
+
+# Load .env then .env.local (created by `neon init` / `neon deploy`) without overwriting shell env
+load_dotenv(BASE_DIR / ".env", override=False)
+load_dotenv(BASE_DIR / ".env.local", override=False)
+
 DATA_DIR = BASE_DIR / "data"
 BACKUPS_DIR = BASE_DIR / "backups"
 LOGS_DIR = BASE_DIR / "logs"
@@ -18,8 +26,10 @@ ALLOWED_AVATAR_EXTENSIONS = ("png", "jpg", "jpeg")
 MAX_IMPORT_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_BACKUP_UPLOAD_BYTES = 100 * 1024 * 1024  # 100 MB
 
-DB_PATH = DATA_DIR / "classxp.db"
-DATABASE_URL = f"sqlite:///{DB_PATH.as_posix()}"
+# Pooled URL for application queries; unpooled direct URL for schema migrations
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+DATABASE_URL_UNPOOLED = os.environ.get("DATABASE_URL_UNPOOLED", "").strip() or DATABASE_URL
+
 LOG_FILE = LOGS_DIR / "classxp.log"
 
 LOG_MAX_BYTES = 5 * 1024 * 1024  # 5 MB per rotating log file

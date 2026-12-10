@@ -166,7 +166,7 @@ def _render_backup_tab(acting_admin_id: int) -> None:
 
     st.subheader("📦 Create Consistent Backup")
     st.caption(
-        "Creates a verified ZIP archive containing a hot SQLite snapshot (sqlite3 backup API) "
+        "Creates a verified ZIP archive containing a full database snapshot "
         "plus all student avatars."
     )
     if st.button("📦 Create Manual Backup Now", type="primary", key="create_backup_btn"):
