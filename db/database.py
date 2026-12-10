@@ -17,7 +17,6 @@ from sqlalchemy.pool import NullPool
 
 import config
 import db.migrations as migrations_pkg
-from db.models import SchemaVersion
 from utils.logging_config import get_logger
 
 logger = get_logger("db")
@@ -187,6 +186,8 @@ def _discover_migrations() -> list[tuple[int, str, object]]:
 
 def apply_migrations(engine: Engine) -> list[int]:
     """Run any unapplied versioned migrations and return newly applied version numbers."""
+    from db.models import SchemaVersion
+
     SchemaVersion.__table__.create(bind=engine, checkfirst=True)
     factory = get_session_factory(engine=engine)
 

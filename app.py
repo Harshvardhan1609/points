@@ -7,9 +7,9 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from components import inject_global_styles, run_sidebar_navigation
 from config import APP_NAME
 from db import get_session, init_db
+from components import inject_global_styles, run_sidebar_navigation
 from services.backup_service import run_auto_backup_if_due
 from services.settings_service import get_settings
 from utils.logging_config import get_logger, setup_logging
