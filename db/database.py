@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+import socket
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -81,7 +82,28 @@ def create_db_engine(
     else:
         kwargs["pool_recycle"] = 300
 
-    return create_engine(target_url, **kwargs)
+    engine = create_engine(target_url, **kwargs)
+
+    # Prefer IPv4 via libpq hostaddr (while preserving host for TLS SNI) so cloud
+    # containers without IPv6 egress do not hang on AAAA records.
+    if url.host:
+        target_host = url.host
+        target_port = url.port or 5432
+
+        @event.listens_for(engine, "do_connect")
+        def _prefer_ipv4(_dialect, _conn_rec, _cargs, cparams) -> None:
+            if "hostaddr" in cparams:
+                return
+            try:
+                infos = socket.getaddrinfo(
+                    target_host, target_port, socket.AF_INET, socket.SOCK_STREAM
+                )
+                if infos:
+                    cparams["hostaddr"] = infos[0][4][0]
+            except OSError:
+                pass
+
+    return engine
 
 
 def get_engine() -> Engine:
@@ -195,11 +217,21 @@ def init_db(engine: Engine | None = None, database_url: str | None = None) -> En
             # Use direct unpooled connection for migrations when configured (Neon best practice)
             migration_url = config.DATABASE_URL_UNPOOLED or config.DATABASE_URL
             if migration_url and not make_url(migration_url).drivername.startswith("sqlite"):
-                mig_engine = create_db_engine(migration_url, use_null_pool=True)
                 try:
-                    apply_migrations(mig_engine)
-                finally:
-                    mig_engine.dispose()
+                    mig_engine = create_db_engine(migration_url, use_null_pool=True)
+                    try:
+                        apply_migrations(mig_engine)
+                    finally:
+                        mig_engine.dispose()
+                except OperationalError as mig_exc:
+                    if config.DATABASE_URL and migration_url != config.DATABASE_URL:
+                        logger.warning(
+                            "Direct migration URL failed (%s); falling back to pooled DATABASE_URL.",
+                            type(mig_exc).__name__,
+                        )
+                        apply_migrations(get_engine())
+                    else:
+                        raise
                 target = get_engine()
             else:
                 target = get_engine()

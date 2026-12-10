@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 import streamlit as st
@@ -66,9 +67,23 @@ def _load_app_name() -> str:
         return APP_NAME
 
 
+def _sanitize_error_text(exc: Exception) -> str:
+    return re.sub(r"://([^:@\s]+):([^@\s]+)@", r"://\1:***@", str(exc))
+
+
 def main() -> None:
     """Configure page layout, load theme CSS, enforce auth, and run navigation."""
-    _bootstrap()
+    try:
+        _bootstrap()
+    except Exception as exc:
+        st.set_page_config(page_title=APP_NAME, page_icon="🎓", layout="wide")
+        st.error(
+            "Unable to connect to the Neon PostgreSQL database. "
+            "Check your Streamlit Cloud Secrets (`DATABASE_URL` / `DATABASE_URL_UNPOOLED`).\n\n"
+            f"**Details:** `{type(exc).__name__}: {_sanitize_error_text(exc)}`"
+        )
+        st.stop()
+
     display_app_name = _load_app_name()
 
     st.set_page_config(
