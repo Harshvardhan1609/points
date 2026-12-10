@@ -1,0 +1,258 @@
+/* ClassXP Premium Dark Navy / Charcoal Theme */
+
+:root {
+    --cxp-bg: #0B1120;
+    --cxp-surface: #131C31;
+    --cxp-surface-elevated: #1A2540;
+    --cxp-border: #26334D;
+    --cxp-text: #F1F5F9;
+    --cxp-text-muted: #94A3B8;
+    --cxp-accent: #6366F1;
+    --cxp-accent-soft: rgba(99, 102, 241, 0.16);
+    --cxp-emerald: #10B981;
+    --cxp-sky: #0EA5E9;
+    --cxp-amber: #F59E0B;
+    --cxp-rose: #F43F5E;
+    --cxp-radius: 14px;
+}
+
+/* Hide Streamlit default chrome (hamburger menu, deploy button, footer) */
+#MainMenu,
+footer,
+.stDeployButton,
+[data-testid="stToolbar"] {
+    visibility: hidden;
+    display: none;
+}
+
+/* Global typography & spacing */
+html, body, [class*="css"] {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--cxp-text);
+}
+
+.stApp {
+    background: radial-gradient(circle at top right, #16203A 0%, var(--cxp-bg) 52%);
+}
+
+.block-container {
+    padding-top: 1.75rem;
+    padding-bottom: 2.5rem;
+    max-width: 1320px;
+}
+
+/* Sidebar styling */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0F172A 0%, #0B1120 100%);
+    border-right: 1px solid var(--cxp-border);
+}
+
+.cxp-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    margin-bottom: 0.65rem;
+    border-radius: var(--cxp-radius);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(14, 165, 233, 0.08));
+    border: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+.cxp-brand-icon {
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.cxp-brand-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--cxp-text);
+    margin: 0;
+}
+
+.cxp-brand-sub {
+    font-size: 0.75rem;
+    color: var(--cxp-text-muted);
+    margin: 0;
+}
+
+.cxp-user-card {
+    background: var(--cxp-surface);
+    border: 1px solid var(--cxp-border);
+    border-radius: 12px;
+    padding: 0.75rem 0.9rem;
+    margin-top: 0.5rem;
+    margin-bottom: 0.6rem;
+}
+
+.cxp-user-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--cxp-text);
+    margin-bottom: 0.15rem;
+}
+
+.cxp-user-meta {
+    font-size: 0.78rem;
+    color: var(--cxp-text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.cxp-role-pill {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: var(--cxp-accent-soft);
+    color: #A5B4FC;
+    font-weight: 600;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Metric cards */
+.cxp-card {
+    background: linear-gradient(180deg, var(--cxp-surface-elevated) 0%, var(--cxp-surface) 100%);
+    border: 1px solid var(--cxp-border);
+    border-radius: var(--cxp-radius);
+    padding: 1rem 1.15rem;
+    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.35);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    margin-bottom: 0.75rem;
+}
+
+.cxp-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(99, 102, 241, 0.55);
+}
+
+.cxp-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+}
+
+.cxp-card-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--cxp-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cxp-card-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    background: var(--cxp-accent-soft);
+}
+
+.cxp-card-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--cxp-text);
+    letter-spacing: -0.02em;
+}
+
+.cxp-card-sub {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--cxp-text-muted);
+}
+
+.cxp-tone-indigo .cxp-card-icon { background: rgba(99, 102, 241, 0.18); }
+.cxp-tone-emerald .cxp-card-icon { background: rgba(16, 185, 129, 0.18); }
+.cxp-tone-sky .cxp-card-icon { background: rgba(14, 165, 233, 0.18); }
+.cxp-tone-amber .cxp-card-icon { background: rgba(245, 158, 11, 0.18); }
+.cxp-tone-rose .cxp-card-icon { background: rgba(244, 63, 94, 0.18); }
+
+/* Section panels & forms */
+div[data-testid="stForm"],
+div[data-testid="stDataFrame"] {
+    background: var(--cxp-surface);
+    border: 1px solid var(--cxp-border);
+    border-radius: var(--cxp-radius);
+}
+
+div[data-testid="stForm"] {
+    padding: 1.25rem;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 0.4rem;
+}
+
+.stTabs [data-baseweb="tab"] {
+    border-radius: 10px;
+    padding: 0.45rem 0.9rem;
+    background: var(--cxp-surface);
+    border: 1px solid var(--cxp-border);
+}
+
+.stTabs [aria-selected="true"] {
+    background: var(--cxp-accent-soft) !important;
+    border-color: var(--cxp-accent) !important;
+}
+
+/* Large tap targets for buttons and action controls */
+.stButton > button,
+.stFormSubmitButton > button {
+    min-height: 2.75rem;
+    border-radius: 10px;
+    font-weight: 600;
+    padding: 0.45rem 1rem;
+}
+
+div[data-testid="stRadio"] label {
+    padding: 0.35rem 0.65rem;
+    border-radius: 8px;
+}
+
+/* Responsive tweaks for tablet and mobile */
+@media (max-width: 1024px) {
+    .block-container {
+        padding-left: 1.15rem;
+        padding-right: 1.15rem;
+        padding-top: 1.25rem;
+    }
+
+    .cxp-card-value {
+        font-size: 1.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .block-container {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        padding-top: 1rem;
+    }
+
+    [data-testid="stHorizontalBlock"] {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    [data-testid="column"] {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+
+    .cxp-card {
+        padding: 0.85rem 1rem;
+    }
+
+    .cxp-card-value {
+        font-size: 1.4rem;
+    }
+}

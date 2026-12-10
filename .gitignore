@@ -1,0 +1,28 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Local SQLite database, WAL/SHM files, backups, and logs
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/*.sqlite*
+backups/*
+!backups/.gitkeep
+logs/*
+!logs/.gitkeep
+!data/.gitkeep
+assets/avatars/*
+!assets/avatars/.gitkeep
+
+# Testing & IDE
+.pytest_cache/
+.coverage
+.vscode/
+.idea/

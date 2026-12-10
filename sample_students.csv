@@ -1,0 +1,13 @@
+full_name,learning_mode,email,phone,enrollment_date,status,notes
+Aarav Sharma,Online,aarav.sharma@example.com,+91 9876500001,2026-08-01,Active,Strong participation
+Diya Nair,Online,diya.nair@example.com,+91 9876500002,2026-08-01,Active,Enjoys coding challenges
+Kabir Verma,Online,kabir.verma@example.com,+91 9876500003,2026-08-02,Active,Morning batch
+Meera Iyer,Online,,+91 9876500004,2026-08-02,Active,No email provided
+Rohan Kulkarni,Online,rohan.kulkarni@example.com,+91 9876500005,2026-08-03,Active,Weekend mentor helper
+Ananya Gupta,Offline,ananya.gupta@example.com,+91 9876500006,2026-08-01,Active,Front row team lead
+Vivaan Joshi,Offline,vivaan.joshi@example.com,+91 9876500007,2026-08-01,Active,Creative project lead
+Ishaan Rao,Offline,,+91 9876500008,2026-08-02,Active,Uses phone-only duplicate key
+Sanya Kapoor,Offline,sanya.kapoor@example.com,+91 9876500009,2026-08-03,Active,Consistent attendance
+Arjun Menon,Offline,arjun.menon@example.com,+91 9876500010,2026-08-03,Active,Robotics club
+Aarav Sharma,Online,aarav.sharma@example.com,+91 9876500001,2026-08-01,Active,Duplicate by email
+ishaan rao,Offline,,+91 9876500008,2026-08-02,Active,Duplicate by lowercase name and phone
