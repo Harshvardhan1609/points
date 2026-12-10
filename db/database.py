@@ -74,6 +74,7 @@ def create_db_engine(
         "echo": False,
         "future": True,
         "pool_pre_ping": True,
+        "connect_args": {"connect_timeout": 15},
     }
     if use_null_pool:
         kwargs["poolclass"] = NullPool
@@ -185,29 +186,49 @@ def apply_migrations(engine: Engine) -> list[int]:
 
 def init_db(engine: Engine | None = None, database_url: str | None = None) -> Engine:
     """Initialize schema via direct/unpooled migrations and run idempotent seeding."""
+    import time
+    from sqlalchemy.exc import OperationalError
     from db.seed import seed_defaults
 
-    if engine is None and database_url is None:
-        # Use direct unpooled connection for migrations when configured (Neon best practice)
-        migration_url = config.DATABASE_URL_UNPOOLED or config.DATABASE_URL
-        if migration_url and not make_url(migration_url).drivername.startswith("sqlite"):
-            mig_engine = create_db_engine(migration_url, use_null_pool=True)
-            try:
-                apply_migrations(mig_engine)
-            finally:
-                mig_engine.dispose()
-            target_engine = get_engine()
+    def _run_init() -> Engine:
+        if engine is None and database_url is None:
+            # Use direct unpooled connection for migrations when configured (Neon best practice)
+            migration_url = config.DATABASE_URL_UNPOOLED or config.DATABASE_URL
+            if migration_url and not make_url(migration_url).drivername.startswith("sqlite"):
+                mig_engine = create_db_engine(migration_url, use_null_pool=True)
+                try:
+                    apply_migrations(mig_engine)
+                finally:
+                    mig_engine.dispose()
+                target = get_engine()
+            else:
+                target = get_engine()
+                apply_migrations(target)
         else:
-            target_engine = get_engine()
-            apply_migrations(target_engine)
-    else:
-        target_engine = engine or create_db_engine(database_url)
-        apply_migrations(target_engine)
+            target = engine or create_db_engine(database_url)
+            apply_migrations(target)
 
-    factory = get_session_factory(engine=target_engine)
-    with get_session(session_factory=factory) as session:
-        seed_defaults(session)
+        factory = get_session_factory(engine=target)
+        with get_session(session_factory=factory) as session:
+            seed_defaults(session)
+        return target
 
+    last_exc: Exception | None = None
+    target_engine: Engine | None = None
+    for attempt in range(3):
+        try:
+            target_engine = _run_init()
+            break
+        except OperationalError as exc:
+            last_exc = exc
+            if attempt < 2:
+                logger.warning("Database connection attempt %d failed; retrying in 2s...", attempt + 1)
+                time.sleep(2)
+            else:
+                logger.error("Database initialization failed after 3 attempts: %s", exc)
+                raise
+
+    assert target_engine is not None
     safe_url = target_engine.url.render_as_string(hide_password=True)
     logger.info("Database initialized successfully (%s).", safe_url)
     return target_engine

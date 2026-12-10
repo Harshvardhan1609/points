@@ -26,9 +26,24 @@ ALLOWED_AVATAR_EXTENSIONS = ("png", "jpg", "jpeg")
 MAX_IMPORT_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_BACKUP_UPLOAD_BYTES = 100 * 1024 * 1024  # 100 MB
 
+def _read_config_value(key: str, default: str = "") -> str:
+    val = os.environ.get(key, "")
+    if not val:
+        try:
+            import streamlit as st
+
+            secret_val = st.secrets.get(key, "")
+            if secret_val is not None:
+                val = str(secret_val)
+        except Exception:
+            val = ""
+    cleaned = "".join(val.splitlines()).strip()
+    return cleaned or default
+
+
 # Pooled URL for application queries; unpooled direct URL for schema migrations
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-DATABASE_URL_UNPOOLED = os.environ.get("DATABASE_URL_UNPOOLED", "").strip() or DATABASE_URL
+DATABASE_URL = _read_config_value("DATABASE_URL")
+DATABASE_URL_UNPOOLED = _read_config_value("DATABASE_URL_UNPOOLED") or DATABASE_URL
 
 LOG_FILE = LOGS_DIR / "classxp.log"
 

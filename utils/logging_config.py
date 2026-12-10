@@ -42,6 +42,14 @@ def setup_logging(
     setattr(file_handler, _HANDLER_TAG, True)
     logger.addHandler(file_handler)
 
+    has_stream = any(getattr(h, "_classxp_stream_handler", False) for h in logger.handlers)
+    if not has_stream:
+        stream_handler = logging.StreamHandler()
+        stream_handler.setLevel(level)
+        stream_handler.setFormatter(formatter)
+        setattr(stream_handler, "_classxp_stream_handler", True)
+        logger.addHandler(stream_handler)
+
     return logger
 
 
