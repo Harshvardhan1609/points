@@ -50,7 +50,7 @@ def create_db_engine(
     use_null_pool: bool = False,
 ) -> Engine:
     """Create a configured SQLAlchemy Engine (Neon Postgres pooled/direct or SQLite)."""
-    target_url = (database_url or config.DATABASE_URL or "").strip()
+    target_url = (database_url or config.get_database_url() or config.DATABASE_URL or "").strip()
     if not target_url:
         raise RuntimeError(
             "DATABASE_URL is not configured. Run `neon deploy` or set DATABASE_URL in .env.local."
@@ -215,7 +215,8 @@ def init_db(engine: Engine | None = None, database_url: str | None = None) -> En
     def _run_init() -> Engine:
         if engine is None and database_url is None:
             # Use direct unpooled connection for migrations when configured (Neon best practice)
-            migration_url = config.DATABASE_URL_UNPOOLED or config.DATABASE_URL
+            pooled_url = config.get_database_url() or config.DATABASE_URL
+            migration_url = config.get_unpooled_database_url() or pooled_url
             if migration_url and not make_url(migration_url).drivername.startswith("sqlite"):
                 try:
                     mig_engine = create_db_engine(migration_url, use_null_pool=True)
@@ -224,7 +225,7 @@ def init_db(engine: Engine | None = None, database_url: str | None = None) -> En
                     finally:
                         mig_engine.dispose()
                 except OperationalError as mig_exc:
-                    if config.DATABASE_URL and migration_url != config.DATABASE_URL:
+                    if pooled_url and migration_url != pooled_url:
                         logger.warning(
                             "Direct migration URL failed (%s); falling back to pooled DATABASE_URL.",
                             type(mig_exc).__name__,

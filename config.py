@@ -27,23 +27,35 @@ MAX_IMPORT_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_BACKUP_UPLOAD_BYTES = 100 * 1024 * 1024  # 100 MB
 
 def _read_config_value(key: str, default: str = "") -> str:
-    val = os.environ.get(key, "")
-    if not val:
-        try:
-            import streamlit as st
+    val = ""
+    try:
+        import streamlit as st
 
+        if key in st.secrets:
             secret_val = st.secrets.get(key, "")
             if secret_val is not None:
                 val = str(secret_val)
-        except Exception:
-            val = ""
+    except Exception:
+        pass
+    if not val:
+        val = os.environ.get(key, "")
     cleaned = "".join(val.splitlines()).strip()
     return cleaned or default
 
 
+def get_database_url() -> str:
+    """Return the pooled DATABASE_URL from Streamlit secrets or environment."""
+    return _read_config_value("DATABASE_URL")
+
+
+def get_unpooled_database_url() -> str:
+    """Return the direct DATABASE_URL_UNPOOLED (falling back to DATABASE_URL)."""
+    return _read_config_value("DATABASE_URL_UNPOOLED") or get_database_url()
+
+
 # Pooled URL for application queries; unpooled direct URL for schema migrations
-DATABASE_URL = _read_config_value("DATABASE_URL")
-DATABASE_URL_UNPOOLED = _read_config_value("DATABASE_URL_UNPOOLED") or DATABASE_URL
+DATABASE_URL = get_database_url()
+DATABASE_URL_UNPOOLED = get_unpooled_database_url()
 
 LOG_FILE = LOGS_DIR / "classxp.log"
 

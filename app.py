@@ -76,12 +76,30 @@ def main() -> None:
     try:
         _bootstrap()
     except Exception as exc:
+        from sqlalchemy.engine.url import make_url
+        import config
+        from db.database import reset_db_engine
+
         st.set_page_config(page_title=APP_NAME, page_icon="🎓", layout="wide")
+        diag = ""
+        try:
+            u = make_url(config.get_database_url())
+            diag = (
+                f"Host: `{u.host}` · User: `{u.username}` · DB: `{u.database}` · "
+                f"Password length: `{len(u.password or '')}`"
+            )
+        except Exception:
+            pass
         st.error(
             "Unable to connect to the Neon PostgreSQL database. "
             "Check your Streamlit Cloud Secrets (`DATABASE_URL` / `DATABASE_URL_UNPOOLED`).\n\n"
             f"**Details:** `{type(exc).__name__}: {_sanitize_error_text(exc)}`"
+            + (f"\n\n**Parsed config:** {diag}" if diag else "")
         )
+        if st.button("🔄 Retry Connection"):
+            reset_db_engine()
+            st.cache_resource.clear()
+            st.rerun()
         st.stop()
 
     display_app_name = _load_app_name()
